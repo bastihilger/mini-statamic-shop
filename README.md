@@ -85,7 +85,8 @@ Alpine.start();
 
 | Tag | Output |
 |---|---|
-| `mini_shop:products` | Loop over published products, sorted by the sort field and title. Filters by `?category=` when `categories` is set. |
+| `mini_shop:products` | Loop over published products, sorted by the sort field and title. Filters by `?category=` (or the first category with products) when `categories` is set. |
+| `mini_shop:categories` | Loop over the categories that have published products, by title: `title`, `slug`, `url` (`?category=…`), `is_active`. Without `?category=` the first one is active, which is also what `mini_shop:products` shows. |
 | `mini_shop:product_count`, `mini_shop:cart_count` | Numbers |
 | `mini_shop:buy :id="id"` | Price, article select, quantity and "add to cart" |
 | `mini_shop:tinycart` | Compact cart |

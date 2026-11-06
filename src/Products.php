@@ -20,26 +20,63 @@ class Products
      */
     public function sorted(?string $categorySlug = null): Collection
     {
-        $products = Entry::query()
-            ->where('collection', config('mini-shop.collections.products'))
-            ->whereStatus('published')
-            ->get();
+        $products = $this->published();
 
-        if ($taxonomy = config('mini-shop.categories')) {
-            $category = $categorySlug
-                ? Term::find("{$taxonomy}::{$categorySlug}")
-                : Term::query()->where('taxonomy', $taxonomy)->get()->first();
-
-            $field = $this->field('category');
+        if (config('mini-shop.categories')) {
+            $category = $this->activeCategory($categorySlug);
 
             $products = $products->filter(
-                fn ($product) => $category && in_array($category->slug(), Arr::wrap($product->get($field)))
+                fn ($product) => $category && in_array($category->slug(), Arr::wrap($product->get($this->field('category'))))
             );
         }
 
         return $products
             ->sortBy(fn ($product) => $product->get($this->field('sort')).'-'.$product->get('title'))
             ->values();
+    }
+
+    /**
+     * Terms of the categories taxonomy that have at least one published product, by title.
+     * Counted here instead of with the taxonomy tag's min_count, which also counts drafts
+     * and does not work with terms in the database.
+     */
+    public function categories(): Collection
+    {
+        if (! $taxonomy = config('mini-shop.categories')) {
+            return collect();
+        }
+
+        $used = $this->published()
+            ->flatMap(fn ($product) => Arr::wrap($product->get($this->field('category'))))
+            ->unique()
+            ->all();
+
+        return Term::query()
+            ->where('taxonomy', $taxonomy)
+            ->get()
+            ->filter(fn ($term) => in_array($term->slug(), $used))
+            ->sortBy(fn ($term) => mb_strtolower($term->title()))
+            ->values();
+    }
+
+    /**
+     * The requested category, or the first one that has products.
+     */
+    public function activeCategory(?string $categorySlug = null)
+    {
+        $taxonomy = config('mini-shop.categories');
+
+        return $categorySlug
+            ? Term::find("{$taxonomy}::{$categorySlug}")
+            : $this->categories()->first();
+    }
+
+    protected function published(): Collection
+    {
+        return Entry::query()
+            ->where('collection', config('mini-shop.collections.products'))
+            ->whereStatus('published')
+            ->get();
     }
 
     public function count(): int

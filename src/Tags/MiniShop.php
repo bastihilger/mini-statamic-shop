@@ -41,6 +41,24 @@ class MiniShop extends Tags
     }
 
     /**
+     * {{ mini_shop:categories }} ... {{ /mini_shop:categories }}
+     * Categories with published products (title, slug, url, is_active); the first one is
+     * active when there is no ?category=, matching what mini_shop:products shows.
+     */
+    public function categories()
+    {
+        $category = request()->query('category');
+        $active = $this->products->activeCategory(is_string($category) ? $category : null);
+
+        return $this->products->categories()->map(fn ($term) => [
+            'title' => $term->title(),
+            'slug' => $term->slug(),
+            'url' => '?category='.urlencode($term->slug()),
+            'is_active' => $active && $active->slug() === $term->slug(),
+        ])->all();
+    }
+
+    /**
      * Alias kept for templates migrated from KraenkShop.
      */
     public function sortedProducts()
