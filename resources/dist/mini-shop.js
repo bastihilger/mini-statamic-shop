@@ -7,10 +7,42 @@
  * "miniShopCart" and "miniShopCheckout".
  */
 (function () {
-    function register(Alpine) {
-        const config = window.miniShop || {};
+    // On a page from Statamic's static cache, the CSRF token is a placeholder
+    // until Statamic's script has fetched the visitor's token from /!/csrf.
+    // That request also starts the session, so the cart is loaded after it.
+    const CSRF_PLACEHOLDER = 'STATAMIC_CSRF_TOKEN';
+    const config = window.miniShop || {};
 
+    const csrfReady = new Promise((resolve) => {
+        if (config.csrf && config.csrf !== CSRF_PLACEHOLDER) {
+            resolve();
+            return;
+        }
+
+        let done = false;
+        const finish = (token) => {
+            if (done) return;
+            done = true;
+            config.csrf = token;
+            resolve();
+        };
+
+        document.addEventListener('statamic:csrf.replaced', (event) => finish(event.detail.csrf), { once: true });
+
+        // In case Statamic's event fired before this script ran.
+        setTimeout(() => {
+            if (done) return;
+            fetch('/!/csrf', { method: 'POST', credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                .then((response) => response.json())
+                .then((data) => finish(data.csrf))
+                .catch(() => finish(config.csrf));
+        }, 2000);
+    });
+
+    function register(Alpine) {
         async function post(url, data) {
+            await csrfReady;
+
             const response = await fetch(url, {
                 method: 'POST',
                 credentials: 'same-origin',
@@ -40,6 +72,30 @@
             texts: config.texts || {},
             urls: config.urls || {},
             busy: false,
+            // False until the cart is known: the page may come from the static
+            // cache without a cart, which is then loaded from the endpoint.
+            ready: !!config.cart,
+
+            init() {
+                if (!this.ready) {
+                    this.load();
+                }
+            },
+
+            async load() {
+                await csrfReady;
+                try {
+                    const response = await fetch(config.endpoints.cart, {
+                        credentials: 'same-origin',
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    });
+                    if (response.ok) {
+                        this.cart = await response.json();
+                    }
+                } finally {
+                    this.ready = true;
+                }
+            },
 
             get isEmpty() {
                 return !this.cart.items || this.cart.items.length === 0;
@@ -53,6 +109,7 @@
                         article_number: articleNumber,
                         quantity: parseInt(quantity, 10) || 1,
                     });
+                    this.ready = true;
                 } finally {
                     this.busy = false;
                 }

@@ -97,6 +97,15 @@ Alpine.start();
 
 To change the markup, publish the views to `resources/views/vendor/mini-shop`. The texts are in `lang/{de,en}/shop.php` and can be overridden in `lang/vendor/mini-shop`.
 
+### Static caching
+
+The shop works with Statamic's static caching (half and full measure) without extra configuration:
+
+- With a caching strategy set, `mini_shop:scripts` leaves the visitor's cart out of the page, and the browser loads it from `GET /!/mini-shop/cart` once Statamic has replaced the CSRF token (which also starts the session). `mini_shop:cart_link` then renders no count on the server. The cart, tinycart and cart link stay empty until the cart has loaded (`$store.miniShop.ready`).
+- The cart, checkout, thank-you and cancel pages (`urls` in the config) are sent with `X-Statamic-Uncacheable`, so they are never cached and keep the cart in the page.
+- Saving an order never invalidates the static cache, so invalidation rules set to `all` are safe: orders are saved on every checkout, webhook and payment check.
+- `mini_shop:products` and `mini_shop:categories` filter by `?category=`, so keep `ignore_query_strings` off when you use categories.
+
 ### Stripe webhook (optional)
 
 Point a webhook for `checkout.session.completed` and `checkout.session.async_payment_succeeded` at `https://your-site/!/mini-shop/webhook` and set `STRIPE_WEBHOOK_SECRET`.

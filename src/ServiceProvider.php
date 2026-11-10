@@ -6,11 +6,14 @@ use Bastihilger\MiniStatamicShop\Actions\ResendCustomerMail;
 use Bastihilger\MiniStatamicShop\Actions\ResendShopMail;
 use Bastihilger\MiniStatamicShop\Commands\CheckPayments;
 use Bastihilger\MiniStatamicShop\Http\Middleware\HandleThankYouPage;
+use Bastihilger\MiniStatamicShop\Http\Middleware\MarkShopPagesUncacheable;
+use Bastihilger\MiniStatamicShop\StaticCaching\SkipOrdersInvalidator;
 use Bastihilger\MiniStatamicShop\Tags\MiniShop;
 use Illuminate\Console\Scheduling\Schedule;
 use Statamic\Facades\Collection;
 use Statamic\Facades\CP\Nav;
 use Statamic\Providers\AddonServiceProvider;
+use Statamic\StaticCaching\Invalidator;
 
 class ServiceProvider extends AddonServiceProvider
 {
@@ -32,6 +35,7 @@ class ServiceProvider extends AddonServiceProvider
     protected $middlewareGroups = [
         'statamic.web' => [
             HandleThankYouPage::class,
+            MarkShopPagesUncacheable::class,
         ],
     ];
 
@@ -51,6 +55,8 @@ class ServiceProvider extends AddonServiceProvider
 
     public function bootAddon()
     {
+        $this->app->extend(Invalidator::class, fn ($invalidator) => new SkipOrdersInvalidator($invalidator));
+
         if (config('mini-shop.cp_nav')) {
             Nav::extend(function ($nav) {
                 $collections = config('mini-shop.collections');

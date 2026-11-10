@@ -14,7 +14,8 @@ class CartController extends Controller
 
     public function show()
     {
-        return $this->cart->toArray();
+        return response()->json($this->cart->toArray())
+            ->header('Cache-Control', 'no-store, private');
     }
 
     public function add(Request $request)

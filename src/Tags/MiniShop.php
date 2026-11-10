@@ -5,6 +5,7 @@ namespace Bastihilger\MiniStatamicShop\Tags;
 use Bastihilger\MiniStatamicShop\Cart;
 use Bastihilger\MiniStatamicShop\Checkout;
 use Bastihilger\MiniStatamicShop\Products;
+use Bastihilger\MiniStatamicShop\ShopPages;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Js;
 use Statamic\Tags\Tags;
@@ -97,7 +98,9 @@ class MiniShop extends Tags
 
     public function cartLink()
     {
-        return view('mini-shop::cart-link', ['count' => $this->cart->count()])->render();
+        $count = ShopPages::mayBeCached(request()) ? null : $this->cart->count();
+
+        return view('mini-shop::cart-link', ['count' => $count])->render();
     }
 
     /**
@@ -136,13 +139,17 @@ class MiniShop extends Tags
     /**
      * {{ mini_shop:scripts }} – put it in the <head>. Pass bundled="true" if you
      * import resources/dist/mini-shop.js in your own JS bundle.
+     *
+     * With Statamic's static caching on, the cart is left out (a cached page is
+     * served to every visitor) and the browser loads it from the cart endpoint.
      */
     public function scripts()
     {
         $config = [
             'csrf' => csrf_token(),
-            'cart' => $this->cart->toArray(),
+            'cart' => ShopPages::mayBeCached(request()) ? null : $this->cart->toArray(),
             'endpoints' => [
+                'cart' => route('statamic.mini-shop.cart', [], false),
                 'add' => route('statamic.mini-shop.cart.add', [], false),
                 'update' => route('statamic.mini-shop.cart.update', [], false),
                 'checkout' => route('statamic.mini-shop.checkout', [], false),

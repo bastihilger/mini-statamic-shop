@@ -1,9 +1,9 @@
 <div x-data="miniShopCart">
-    <template x-if="$store.miniShop.isEmpty">
+    <template x-if="$store.miniShop.ready && $store.miniShop.isEmpty">
         <p>{{ $emptyCartText ?? __('mini-shop::shop.cart_is_empty') }}</p>
     </template>
 
-    <template x-if="!$store.miniShop.isEmpty">
+    <template x-if="$store.miniShop.ready && !$store.miniShop.isEmpty">
         <div>
             <div class="stripeshop-page-products">
                 <template x-for="item in $store.miniShop.cart.items" :key="item.product.id + '-' + item.article.article_number">
