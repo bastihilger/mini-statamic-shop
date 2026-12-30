@@ -55,7 +55,7 @@ Load the script before Alpine starts and render the tags where you need them:
 ```antlers
 <head>
     {{ mini_shop:scripts }}
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js"></script>
 </head>
 
 {{ mini_shop:cart_link }}
